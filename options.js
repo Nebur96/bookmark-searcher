@@ -314,7 +314,7 @@ function listItem(id) {
   li.innerHTML = `<div class="vhead"><button class="vtoggle" aria-expanded="false">${icons.chevron()}<span class="vtitle"></span></button>
       <input class="field vname" type="text" aria-label="List name">
       <span class="vcount"></span>
-      <button class="icon-btn vdelete" title="Delete list" aria-label="Delete list">${icons.x()}</button></div>
+      <button class="btn danger vdelete">Delete list</button></div>
     <textarea class="field" aria-label="Values, one per line" spellcheck="false"></textarea>`;
   const name = li.querySelector('input');
   const values = li.querySelector('textarea');
