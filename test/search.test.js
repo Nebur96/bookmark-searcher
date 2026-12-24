@@ -1,7 +1,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeChrome } from './fake-chrome.js';
-import { loadBookmarks, rank, matchedOffsets, openUrl, prunePins, pruneUsage } from '../search.js';
+import {
+  loadBookmarks, rank, matchedOffsets, openUrl, prunePins, pruneUsage, mostUsed, recordOpen, getUsage, listTemplates,
+  parseValues,
+} from '../search.js';
 
 // Loads bookmarks into the fake tree and returns the titles rank puts first for query.
 async function search(tree, query, usage = {}) {
@@ -269,5 +272,122 @@ describe('prunePins and pruneUsage', () => {
     const { calls } = installFakeChrome({ storage: { usage: { 'https://a.example/': { score: 1, last: 0 } } } });
     await pruneUsage(live);
     assert.deepEqual(calls, []);
+  });
+});
+
+describe('value lists', () => {
+  const GRAFANA = 'https://grafana.example.com/d/abc?var-cluster=%s';
+  const filled = (value) => `https://grafana.example.com/d/abc?var-cluster=${value}`;
+  const regions = { id: 'r1', name: 'Regions', values: ['us-01', 'eu-01', 'ap-01'] };
+
+  // Grafana with the Regions list, plus an ordinary bookmark.
+  function install({ lists = [regions], assigned = { [GRAFANA]: 'r1' }, storage = {}, tree } = {}) {
+    return installFakeChrome({
+      tree: tree ?? { 'Bookmarks Bar': [bookmark('Grafana', GRAFANA), bookmark('Docs', 'https://docs.example.com/')] },
+      sync: { valueLists: lists, valueListFor: assigned },
+      storage,
+    });
+  }
+
+  test('loadBookmarks expands an assigned template into one entry per value, in list order', async () => {
+    install();
+    const bookmarks = await loadBookmarks();
+    assert.deepEqual(bookmarks.map((b) => [b.title, b.url]), [
+      ['Grafana · us-01', filled('us-01')],
+      ['Grafana · eu-01', filled('eu-01')],
+      ['Grafana · ap-01', filled('ap-01')],
+      ['Docs', 'https://docs.example.com/'],
+    ]);
+    assert.equal(bookmarks[1].template, GRAFANA);
+    assert.equal(bookmarks[1].value, 'eu-01');
+    assert.equal(bookmarks[1].host, 'grafana.example.com');
+  });
+
+  test('every %s gets the value, unencoded', async () => {
+    install({
+      tree: { 'Bookmarks Bar': [bookmark('Logs', 'https://logs.example.com/%s/search?c=%s')] },
+      assigned: { 'https://logs.example.com/%s/search?c=%s': 'r1' },
+      lists: [{ id: 'r1', name: 'Teams', values: ['eu-01', 'team/a'] }],
+    });
+    assert.deepEqual((await loadBookmarks()).map((b) => b.url), [
+      'https://logs.example.com/eu-01/search?c=eu-01',
+      'https://logs.example.com/team/a/search?c=team/a',
+    ]);
+  });
+
+  test('a %s stored escaped as %25s counts as the placeholder', async () => {
+    const url = 'https://example.com/?q=%25s';
+    install({ tree: { 'Bookmarks Bar': [bookmark('Q', url)] }, assigned: { [url]: 'r1' } });
+    assert.deepEqual((await loadBookmarks()).map((b) => b.url),
+      ['https://example.com/?q=us-01', 'https://example.com/?q=eu-01', 'https://example.com/?q=ap-01']);
+  });
+
+  test('a template with no list, a deleted list or an empty list stays one entry with the raw URL', async () => {
+    for (const setup of [
+      { assigned: {} },
+      { lists: [] },
+      { lists: [{ ...regions, values: [] }] },
+    ]) {
+      install(setup);
+      const bookmarks = await loadBookmarks();
+      assert.deepEqual(bookmarks.map((b) => [b.title, b.url]),
+        [['Grafana', GRAFANA], ['Docs', 'https://docs.example.com/']], JSON.stringify(setup));
+      assert.equal(bookmarks[0].template, undefined);
+    }
+  });
+
+  test('rank: "graf" returns all three in list order, "graf eu" puts eu-01 first', async () => {
+    install();
+    const bookmarks = await loadBookmarks();
+    assert.deepEqual(rank(bookmarks, {}, 'graf').map((b) => b.title),
+      ['Grafana · us-01', 'Grafana · eu-01', 'Grafana · ap-01']);
+    assert.equal(rank(bookmarks, {}, 'graf eu')[0].title, 'Grafana · eu-01');
+  });
+
+  test('recordOpen on the eu-01 URL boosts only that row, and mostUsed lists only opened values', async () => {
+    const now = Date.now();
+    install();
+    const bookmarks = await loadBookmarks();
+    for (let i = 0; i < 3; i++) await recordOpen(filled('eu-01'), now);
+    const usage = await getUsage();
+    assert.deepEqual(rank(bookmarks, usage, 'graf', now).map((b) => b.title),
+      ['Grafana · eu-01', 'Grafana · us-01', 'Grafana · ap-01']);
+    assert.deepEqual(mostUsed(bookmarks, usage, [], 10, now).map((b) => b.title), ['Grafana · eu-01']);
+    assert.deepEqual(mostUsed(bookmarks, usage, [filled('ap-01')], 10, now).map((b) => b.title),
+      ['Grafana · ap-01', 'Grafana · eu-01']);
+  });
+
+  test('pruneUsage and prunePins drop a removed value and keep the others', async () => {
+    const entry = { score: 1, last: 0 };
+    const { storage } = install({
+      lists: [{ ...regions, values: ['us-01', 'eu-01'] }], // ap-01 removed
+      storage: {
+        usage: { [filled('eu-01')]: entry, [filled('ap-01')]: entry },
+        pins: [filled('ap-01'), filled('us-01')],
+      },
+    });
+    const bookmarks = await loadBookmarks();
+    await pruneUsage(bookmarks);
+    await prunePins(bookmarks);
+    assert.deepEqual(storage.usage, { [filled('eu-01')]: entry });
+    assert.deepEqual(storage.pins, [filled('us-01')]);
+  });
+
+  test('listTemplates finds every %s bookmark, outside the search scope too', async () => {
+    install({
+      tree: {
+        'Bookmarks Bar': [bookmark('Grafana', GRAFANA), bookmark('Docs', 'https://docs.example.com/')],
+        'Other Bookmarks': [{ title: 'Work', children: [bookmark('Jira', 'https://jira.example.com/browse/%s')] },
+          bookmark('Run', 'javascript:alert("%s")')],
+      },
+    });
+    assert.deepEqual(await listTemplates(), [
+      { title: 'Grafana', url: GRAFANA, folder: '' },
+      { title: 'Jira', url: 'https://jira.example.com/browse/%s', folder: 'Work' },
+    ]);
+  });
+
+  test('parseValues trims, and drops blank lines and repeats', () => {
+    assert.deepEqual(parseValues(' us-01\n\neu-01 \nus-01\n'), ['us-01', 'eu-01']);
   });
 });

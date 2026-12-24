@@ -43,6 +43,11 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync') {
+    // Value lists expand %s bookmarks into one entry per value; edited here or on another device.
+    if (changes.valueLists || changes.valueListFor) bookmarksCache = null;
+    return;
+  }
   if (area !== 'local') return;
   if (changes.settings) {
     bookmarksCache = null; // the search scope may have changed

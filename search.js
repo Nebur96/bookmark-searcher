@@ -100,11 +100,76 @@ export async function liveFolderIds(folderIds) {
   return folderIds.filter((id) => existing.has(id));
 }
 
+// Value lists: a bookmark whose URL contains %s (a template) stands for one URL per value
+// of the list assigned to it in Settings. They live in chrome.storage.sync, so they follow
+// the user's Chrome profile like the bookmarks do:
+//   valueLists: [{ id, name, values: [...] }]
+//   valueListFor: { [templateUrl]: listId }, keyed by URL since bookmark ids differ between devices.
+// Chrome may store a %s typed into its bookmark editor escaped as %25s, so that counts too.
+const PLACEHOLDER = /%(?:25)?s/g;
+
+export const isTemplate = (url) => !url.startsWith('javascript:') && url.search(PLACEHOLDER) >= 0;
+
+// Every %s gets the same value, as written (not encoded), so a value can be a path piece like "team/a".
+export const fillTemplate = (url, value) => url.replace(PLACEHOLDER, () => value);
+
+// The template split around its placeholders, e.g. for highlighting them: ['https://x/?q=', ''].
+export const templateParts = (url) => url.split(PLACEHOLDER);
+
+export async function getValueLists() {
+  const { valueLists = [], valueListFor = {} } = await chrome.storage.sync.get(['valueLists', 'valueListFor']);
+  return { valueLists, valueListFor };
+}
+
+// A list's values from its text box, one per line: trimmed, blank lines and repeats dropped.
+export const parseValues = (text) => [...new Set(text.split('\n').map((v) => v.trim()).filter(Boolean))];
+
+// Saves either or both. Writes only on a finished edit: sync allows 120 writes a minute.
+export async function saveValueLists(patch) {
+  await chrome.storage.sync.set(patch);
+}
+
+// The values a template expands to: those of its assigned list, or none if it has no list,
+// or the list was deleted or is empty.
+function valuesFor(url, { valueLists, valueListFor }) {
+  const id = valueListFor[url];
+  return (id && valueLists.find((l) => l.id === id)?.values) || [];
+}
+
+const searchEntry = (title, url, folder) => {
+  const { host, searchable } = siteOf(url);
+  const fields = [];
+  fields[FOLDER] = folder;
+  fields[TITLE] = title.slice(0, MAX_INDEXED_TITLE);
+  fields[SITE] = searchable;
+  return { title, url, folder, host, ...buildIndex(fields) };
+};
+
+// Every template bookmark, in or out of the search scope (lists are assigned by URL):
+// [{ title, url, folder }], in bookmark-tree order.
+export async function listTemplates() {
+  const [root] = await chrome.bookmarks.getTree();
+  const out = [];
+  const walk = (node, path) => {
+    for (const child of node.children ?? []) {
+      if (child.url) {
+        if (isTemplate(child.url)) out.push({ title: child.title || child.url, url: child.url, folder: path.join(' / ') });
+      } else {
+        walk(child, node.parentId ? [...path, child.title] : path);
+      }
+    }
+  };
+  walk(root, []);
+  return out;
+}
+
 // Flattens the bookmark tree, keeping each bookmark's folder path and site as searchable text.
 // With scopeFolderIds, only bookmarks inside those folders (or their subfolders) are kept;
 // folders that no longer exist are ignored, and if none remain everything is searched.
+// A template with a list becomes one entry per value, in list order, titled "Grafana · eu-01",
+// with the filled-in URL and also the raw template and the value.
 export async function loadBookmarks(scopeFolderIds = []) {
-  const [root] = await chrome.bookmarks.getTree();
+  const [[root], lists] = await Promise.all([chrome.bookmarks.getTree(), getValueLists()]);
   const existing = collectFolderIds(root);
   const scope = new Set(scopeFolderIds.filter((id) => existing.has(id)));
   const out = [];
@@ -114,12 +179,14 @@ export async function loadBookmarks(scopeFolderIds = []) {
         if (!inScope || child.url.startsWith('javascript:')) continue;
         const title = child.title || child.url;
         const folder = path.join(' / ');
-        const { host, searchable } = siteOf(child.url);
-        const fields = [];
-        fields[FOLDER] = folder;
-        fields[TITLE] = title.slice(0, MAX_INDEXED_TITLE);
-        fields[SITE] = searchable;
-        out.push({ title, url: child.url, folder, host, ...buildIndex(fields) });
+        const values = isTemplate(child.url) ? valuesFor(child.url, lists) : [];
+        if (values.length === 0) { out.push(searchEntry(title, child.url, folder)); continue; }
+        for (const value of values) {
+          out.push({
+            ...searchEntry(`${title} · ${value}`, fillTemplate(child.url, value), folder),
+            template: child.url, value,
+          });
+        }
       } else {
         // Skip the top-level roots ("Bookmarks Bar", "Other Bookmarks") in the path.
         walk(child, node.parentId ? [...path, child.title] : path, inScope || scope.has(child.id));

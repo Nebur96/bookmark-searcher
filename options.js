@@ -1,4 +1,7 @@
-import { loadBookmarks, rank, pruneUsage, prunePins, clearUsage, usageScore, getPins, setPins } from './search.js';
+import {
+  loadBookmarks, rank, pruneUsage, prunePins, clearUsage, usageScore, getPins, setPins,
+  getValueLists, saveValueLists, listTemplates, templateParts, parseValues,
+} from './search.js';
 import { getSettings, saveSettings, applySettings, applyAccent, clampMaxResults, ACCENT_PRESETS } from './settings.js';
 import { icons } from './icons.js';
 import { keyCombo, labelKeys } from './keys.js';
@@ -279,9 +282,143 @@ pinsList.addEventListener('click', async (e) => {
   await setPins(pins); // re-rendered by the storage listener below
 });
 
-// Pins also change from the popup while this page is open.
+// Value lists
+
+const vlistsEl = document.getElementById('vlists');
+const vlistAdd = document.getElementById('vlist-add');
+const vlistError = document.getElementById('vlist-error');
+const templatesEl = document.getElementById('templates');
+const templatesSummary = document.getElementById('templates-summary');
+const listEls = new Map(); // list id -> its <li>, kept between renders so a re-render doesn't interrupt typing
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Saves what change(stored lists) returns. It reads the stored lists first, so edits made
+// on another device in the meantime aren't lost. Re-rendered by the storage listener below.
+async function editValueLists(change) {
+  try {
+    await saveValueLists(change(await getValueLists()));
+    vlistError.hidden = true;
+  } catch (err) { // e.g. over chrome.storage.sync's size or write limits
+    vlistError.textContent = `Couldn't save: ${err.message}`;
+    vlistError.hidden = false;
+    renderValueLists(); // show what is stored
+  }
+}
+
+const updateList = (id, patch) => editValueLists(({ valueLists }) =>
+  ({ valueLists: valueLists.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+
+function listItem(id) {
+  const li = document.createElement('li');
+  li.innerHTML = `<div class="vhead"><input class="field vname" type="text" aria-label="List name">
+      <span class="vcount"></span>
+      <button class="icon-btn" title="Delete list" aria-label="Delete list">${icons.x()}</button></div>
+    <textarea class="field" aria-label="Values, one per line" spellcheck="false"></textarea>`;
+  const name = li.querySelector('input');
+  const values = li.querySelector('textarea');
+  values.placeholder = 'One value per line, e.g.\nus-01\neu-01';
+  // Saved when an edit is done (blur or Enter), never on every keystroke.
+  name.addEventListener('change', () => {
+    const value = name.value.trim();
+    if (!value) { name.value = li.dataset.name; return; } // a list needs a name
+    updateList(id, { name: value });
+  });
+  values.addEventListener('change', () => updateList(id, { values: parseValues(values.value) }));
+  li.querySelector('button').addEventListener('click', async () => {
+    // Its bookmarks go back to "No list".
+    await editValueLists(({ valueLists, valueListFor }) => ({
+      valueLists: valueLists.filter((l) => l.id !== id),
+      valueListFor: Object.fromEntries(Object.entries(valueListFor).filter(([, listId]) => listId !== id)),
+    }));
+    vlistAdd.focus();
+  });
+  return li;
+}
+
+function templateItem(t, valueLists, assigned) {
+  const li = document.createElement('li');
+  li.dataset.url = t.url;
+  li.innerHTML = `<img alt=""><div class="info"><div class="name"></div><div class="url"></div></div>
+    <select class="field" aria-label="Value list"></select>`;
+  li.querySelector('img').src = faviconUrl(t.url);
+  const name = li.querySelector('.name');
+  name.textContent = t.title;
+  if (t.folder) name.append(Object.assign(document.createElement('span'), { className: 'folder', textContent: ` · ${t.folder}` }));
+  const url = li.querySelector('.url');
+  url.title = t.url;
+  templateParts(t.url).forEach((part, i) => {
+    if (i > 0) url.append(Object.assign(document.createElement('mark'), { textContent: '%s' }));
+    url.append(part);
+  });
+
+  const select = li.querySelector('select');
+  select.add(new Option('No list', ''));
+  for (const list of valueLists) select.add(new Option(list.name, list.id));
+  select.value = assigned ?? '';
+  select.classList.toggle('none', !assigned);
+  select.addEventListener('change', () => editValueLists(({ valueListFor }) => {
+    const next = { ...valueListFor };
+    if (select.value) next[t.url] = select.value; else delete next[t.url];
+    return { valueListFor: next };
+  }));
+  return li;
+}
+
+async function renderValueLists() {
+  const [{ valueLists, valueListFor }, templates] = await Promise.all([getValueLists(), listTemplates()]);
+  const listIds = new Set(valueLists.map((l) => l.id));
+  const assignedTo = (url) => (listIds.has(valueListFor[url]) ? valueListFor[url] : undefined);
+
+  // Lists: reuse each list's element and leave a field alone while it's being edited.
+  for (const [id, li] of listEls) if (!listIds.has(id)) { li.remove(); listEls.delete(id); }
+  valueLists.forEach((list, i) => {
+    let li = listEls.get(list.id);
+    if (!li) listEls.set(list.id, (li = listItem(list.id)));
+    if (vlistsEl.children[i] !== li) vlistsEl.insertBefore(li, vlistsEl.children[i] ?? null);
+    li.dataset.name = list.name;
+    const name = li.querySelector('input');
+    const values = li.querySelector('textarea');
+    if (document.activeElement !== name) name.value = list.name;
+    if (document.activeElement !== values) values.value = list.values.join('\n');
+    const used = templates.filter((t) => assignedTo(t.url) === list.id).length;
+    li.querySelector('.vcount').textContent = `${plural(list.values.length, 'value')} · ${plural(used, 'bookmark')}`;
+  });
+
+  // Bookmarks with %s, each with its list.
+  templatesSummary.textContent = templates.length
+    ? 'Choose the list whose values fill in each bookmark’s %s. A bookmark with no list opens its URL as written.'
+    : 'No bookmarks use %s yet. Put %s in a bookmark\'s URL where the value should go, e.g. https://grafana.example.com/d/abc?var-cluster=%s';
+  const focusedUrl = templatesEl.contains(document.activeElement) ? document.activeElement.closest('li').dataset.url : null;
+  templatesEl.replaceChildren(...templates.map((t) => templateItem(t, valueLists, assignedTo(t.url))));
+  if (focusedUrl) [...templatesEl.children].find((li) => li.dataset.url === focusedUrl)?.querySelector('select').focus();
+}
+
+vlistAdd.addEventListener('click', async () => {
+  const id = crypto.randomUUID();
+  await editValueLists(({ valueLists }) => {
+    const names = new Set(valueLists.map((l) => l.name));
+    let name = 'New list';
+    for (let n = 2; names.has(name); n++) name = `New list ${n}`;
+    return { valueLists: [...valueLists, { id, name, values: [] }] };
+  });
+  await renderValueLists();
+  const name = listEls.get(id)?.querySelector('input');
+  name?.focus();
+  name?.select();
+});
+
 chrome.storage.onChanged.addListener((changes, area) => {
+  // Pins also change from the popup while this page is open.
   if (area === 'local' && changes.pins) renderPins();
+  // Lists change here or on another device. They decide which rows exist, so the usage
+  // and pins of a removed value are dropped when those re-render.
+  if (area === 'sync' && (changes.valueLists || changes.valueListFor)) {
+    renderValueLists();
+    renderScope();
+    renderUsage();
+    renderPins();
+  }
 });
 
 // Opening
@@ -309,3 +446,4 @@ searchFolders = new Set(settings.searchFolders);
 renderScope();
 renderUsage();
 renderPins();
+renderValueLists();
