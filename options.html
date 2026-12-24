@@ -78,7 +78,20 @@
     .vlists { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
     .vlists:empty, .templates:empty { display: none; }
     .vlists li { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
-    .vlists .vhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .vlists .vhead { display: flex; align-items: center; gap: 8px; }
+    .vlists li.open .vhead { margin-bottom: 8px; }
+    .vlists .vtoggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 4px; margin: -4px;
+                       border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-weight: 550;
+                       text-align: left; cursor: pointer; }
+    .vlists .vtoggle:focus-visible { outline: 2px solid var(--accent); }
+    .vlists .vtoggle svg { flex: none; color: var(--muted); transition: transform .15s; }
+    .vlists .vtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vlists li.open .vtoggle { flex: none; }
+    .vlists li.open .vtoggle svg { transform: rotate(90deg); }
+    .vlists li.open .vtitle,
+    .vlists li:not(.open) .vname,
+    .vlists li:not(.open) .vdelete,
+    .vlists li:not(.open) textarea { display: none; }
     .field { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
              background: var(--surface); color: var(--fg); }
     .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }

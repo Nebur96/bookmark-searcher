@@ -311,12 +311,15 @@ const updateList = (id, patch) => editValueLists(({ valueLists }) =>
 
 function listItem(id) {
   const li = document.createElement('li');
-  li.innerHTML = `<div class="vhead"><input class="field vname" type="text" aria-label="List name">
+  li.innerHTML = `<div class="vhead"><button class="vtoggle" aria-expanded="false">${icons.chevron()}<span class="vtitle"></span></button>
+      <input class="field vname" type="text" aria-label="List name">
       <span class="vcount"></span>
-      <button class="icon-btn" title="Delete list" aria-label="Delete list">${icons.x()}</button></div>
+      <button class="icon-btn vdelete" title="Delete list" aria-label="Delete list">${icons.x()}</button></div>
     <textarea class="field" aria-label="Values, one per line" spellcheck="false"></textarea>`;
   const name = li.querySelector('input');
   const values = li.querySelector('textarea');
+  // Collapsed by default; the open state lives on the element, which is kept between renders.
+  li.querySelector('.vtoggle').addEventListener('click', () => setListOpen(li, !li.classList.contains('open')));
   values.placeholder = 'One value per line, e.g.\nus-01\neu-01';
   // Saved when an edit is done (blur or Enter), never on every keystroke.
   name.addEventListener('change', () => {
@@ -325,7 +328,7 @@ function listItem(id) {
     updateList(id, { name: value });
   });
   values.addEventListener('change', () => updateList(id, { values: parseValues(values.value) }));
-  li.querySelector('button').addEventListener('click', async () => {
+  li.querySelector('.vdelete').addEventListener('click', async () => {
     // Its bookmarks go back to "No list".
     await editValueLists(({ valueLists, valueListFor }) => ({
       valueLists: valueLists.filter((l) => l.id !== id),
@@ -334,6 +337,13 @@ function listItem(id) {
     vlistAdd.focus();
   });
   return li;
+}
+
+function setListOpen(li, open) {
+  li.classList.toggle('open', open);
+  const toggle = li.querySelector('.vtoggle');
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.title = open ? 'Collapse list' : 'Expand list';
 }
 
 function templateItem(t, valueLists, assigned) {
@@ -379,6 +389,7 @@ async function renderValueLists() {
     li.dataset.name = list.name;
     const name = li.querySelector('input');
     const values = li.querySelector('textarea');
+    li.querySelector('.vtitle').textContent = list.name;
     if (document.activeElement !== name) name.value = list.name;
     if (document.activeElement !== values) values.value = list.values.join('\n');
     const used = templates.filter((t) => assignedTo(t.url) === list.id).length;
@@ -403,7 +414,9 @@ vlistAdd.addEventListener('click', async () => {
     return { valueLists: [...valueLists, { id, name, values: [] }] };
   });
   await renderValueLists();
-  const name = listEls.get(id)?.querySelector('input');
+  const li = listEls.get(id);
+  if (li) setListOpen(li, true); // a new list opens so it can be filled in
+  const name = li?.querySelector('input');
   name?.focus();
   name?.select();
 });
