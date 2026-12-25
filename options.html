@@ -75,6 +75,46 @@
     .pins .icon-btn { width: 28px; height: 28px; }
     .icon-btn:disabled { opacity: .35; cursor: default; background: transparent; border-color: transparent; }
 
+    .vlists { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+    .vlists:empty, .templates:empty { display: none; }
+    .vlists li { padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+    .vlists .vhead { display: flex; align-items: center; gap: 8px; }
+    .vlists li.open .vhead { margin-bottom: 8px; }
+    .vlists .vtoggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 4px; margin: -4px;
+                       border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-weight: 550;
+                       text-align: left; cursor: pointer; }
+    .vlists .vtoggle:focus-visible { outline: 2px solid var(--accent); }
+    .vlists .vtoggle svg { flex: none; color: var(--muted); transition: transform .15s; }
+    .vlists .vtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vlists li.open .vtoggle { flex: none; }
+    .vlists li.open .vtoggle svg { transform: rotate(90deg); }
+    .vlists li.open .vtitle,
+    .vlists li:not(.open) .vname,
+    .vlists li:not(.open) .vdelete,
+    .vlists li:not(.open) textarea { display: none; }
+    .field { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+             background: var(--surface); color: var(--fg); }
+    .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .vlists .vname { flex: 1; min-width: 0; font-weight: 550; }
+    .vlists .vdelete { padding: 5px 12px; font-size: 13px; }
+    .vlists .vcount { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .vlists textarea { display: block; width: 100%; min-height: 72px; resize: vertical; font-size: 13px;
+                       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .templates { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
+    .templates li { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 8px; border-radius: 8px; font-size: 13px; }
+    .templates li:hover { background: var(--surface-2); }
+    .templates img { width: 16px; height: 16px; }
+    .templates .info { flex: 1; min-width: 0; }
+    .templates .name, .templates .url { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .templates .folder { color: var(--muted); font-weight: 400; }
+    .templates .url { color: var(--muted); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .templates mark { background: var(--accent-soft); color: var(--accent-strong); font-weight: 650; border-radius: 3px; padding: 0 1px; }
+    .templates select { flex: none; max-width: 180px; }
+    .templates select.none { color: var(--muted); }
+    .error { color: var(--danger); font-size: 12.5px; margin-top: 10px; }
+    .error[hidden] { display: none; }
+    code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+
     .num { width: 72px; font: inherit; font-variant-numeric: tabular-nums; padding: 6px 10px; border-radius: 8px;
            border: 1px solid var(--border); background: var(--surface); color: var(--fg); }
     .num:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -172,6 +212,28 @@
           <div class="hint" id="pins-summary">Loading…</div>
         </div>
         <ul class="pins" id="pins-list" aria-label="Pinned bookmarks"></ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Value lists</h2>
+      <div class="row stack">
+        <div class="head">
+          <div>
+            <div class="label">Lists</div>
+            <div class="hint">A bookmark with <code>%s</code> in its URL and a list shows up once per value, with <code>%s</code> replaced by it. Values go one per line. Lists sync with your Chrome profile.</div>
+          </div>
+          <button class="btn" id="vlist-add">Add list</button>
+        </div>
+        <ul class="vlists" id="vlists" aria-label="Value lists"></ul>
+        <div class="error" id="vlist-error" role="alert" hidden></div>
+      </div>
+      <div class="row stack">
+        <div>
+          <div class="label">Bookmarks with %s</div>
+          <div class="hint" id="templates-summary">Loading…</div>
+        </div>
+        <ul class="templates" id="templates" aria-label="Bookmarks with %s"></ul>
       </div>
     </section>
 

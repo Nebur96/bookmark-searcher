@@ -8,6 +8,7 @@ A Chrome extension to fuzzy-search your bookmarks from a hotkey and jump straigh
 - **Address-bar mode** — type `b`, then Space, then your query in the omnibox.
 - **Usage-based ranking** — bookmarks you open more often rank higher over time.
 - **Pinned bookmarks** and a "Most used" view.
+- **Value lists** — put `%s` in a bookmark's URL and assign it a list in Settings (e.g. "Regions: us-01, eu-01"); search shows one row per value, with `%s` filled in. Lists sync across your devices.
 - **Switch to open tab** — opening a bookmark that's already open jumps to its tab.
 - **Customizable** — theme (light/dark/system), density, accent color, and which folders to search.
 
@@ -21,7 +22,7 @@ To change the hotkey, go to `chrome://extensions/shortcuts`.
 
 ## Privacy
 
-Everything stays in your browser: see [PRIVACY.md](PRIVACY.md).
+Everything stays in your browser, except value lists, which Chrome syncs with your profile: see [PRIVACY.md](PRIVACY.md).
 
 ## Tests
 

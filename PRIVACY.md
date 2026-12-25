@@ -1,8 +1,8 @@
 # Privacy policy
 
-_Last updated: 19 November 2026_
+_Last updated: 24 December 2026_
 
-Bookmark Search is a Chrome extension for searching and opening your bookmarks. It runs entirely in your browser. It has no server and sends nothing over the network. It has no analytics, ads or tracking.
+Bookmark Search is a Chrome extension for searching and opening your bookmarks. It runs entirely in your browser. It has no server and sends nothing over the network itself. It has no analytics, ads or tracking.
 
 ## What it reads
 
@@ -12,17 +12,23 @@ Bookmark Search is a Chrome extension for searching and opening your bookmarks. 
 
 ## What it stores
 
-It uses `chrome.storage.local`, which stays on your device and isn't synced to your Google account. It stores:
+Most of it is in `chrome.storage.local`, which stays on your device and isn't synced to your Google account:
 
 - **Settings:** theme, accent color, compact mode, which folders to search, and how many bookmarks to list.
 - **Usage history:** for each bookmark you open through the extension, its address, a count of how often you open it, and when you last opened it. This ranks the bookmarks you use most higher. Old opens count for less over time. At most 500 bookmarks are tracked, and entries for deleted bookmarks are removed.
 - **Pinned bookmarks:** the addresses of the bookmarks you pin, in order.
 
+Value lists are in `chrome.storage.sync` instead, so they follow you to your other computers:
+
+- **Value lists:** the lists you create in Settings (a name and its values, such as "Regions: us-01, eu-01"), and for each bookmark you assign a list to, that bookmark's address (with `%s` in it) and which list it uses.
+
+When Chrome sync is on, Chrome syncs these through your Google account, as it does your bookmarks. When it's off, they stay on your device. Everything else stays on your device either way.
+
 What you type in the search box isn't stored.
 
 ## What it shares
 
-Nothing. No data leaves your device, so none of it is sold, given to third parties, or used for advertising or any other purpose.
+Nothing. The extension sends no data anywhere. The only data that leaves your device is the value lists, and only through Chrome's own sync when you have it on. None of it is sold, given to third parties, or used for advertising or any other purpose.
 
 The use of information received from Chrome APIs adheres to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including the Limited Use requirements.
 
@@ -30,7 +36,8 @@ The use of information received from Chrome APIs adheres to the [Chrome Web Stor
 
 - To clear your usage history, open Settings and click **Reset counter** under Ranking.
 - To remove a pin, unpin the bookmark in the popup or in Settings.
-- Uninstalling the extension deletes everything it stored.
+- To remove a value list, delete it in Settings under Value lists; a bookmark goes back to "No list" there too. With sync on, that removes it on your other computers as well.
+- Uninstalling the extension deletes everything it stored on that computer. To be sure synced value lists are gone from your other computers too, delete them in Settings first.
 
 ## Changes and contact
 

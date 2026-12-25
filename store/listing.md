@@ -21,13 +21,14 @@ FEATURES
 • Address-bar search: type b, then Space, then what you're looking for
 • Learns what you use: bookmarks you open often rank higher, and old habits fade
 • A "Most used" list before you type, with pinned bookmarks at the top
+• Value lists: put %s in a bookmark's URL and pick a list like "Regions: us-01, eu-01" in Settings, and one bookmark shows up once per value
 • Switches to the tab if a bookmark is already open, instead of opening a duplicate
 • Open in a new tab, this tab, a background tab or a new window, or copy the link
 • Search only the folders you choose
 • Light, dark or system theme, accent colors and a compact mode
 
 PRIVATE BY DESIGN
-Everything runs in your browser. Bookmark Search has no server, sends nothing over the network, and has no analytics or ads. Your settings and usage history stay on your device.
+Everything runs in your browser. Bookmark Search has no server, sends nothing over the network itself, and has no analytics or ads. Your settings and usage history stay on your device. Only your value lists (and the addresses of the bookmarks they're assigned to) are saved in Chrome sync storage, so Chrome syncs them to your other computers when sync is on, like your bookmarks.
 
 To change the shortcut, open chrome://extensions/shortcuts.
 ```
@@ -55,7 +56,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 | Permission | Justification |
 | --- | --- |
 | `bookmarks` | Reads your bookmarks so you can search them and open them from the popup or the address bar. Bookmarks are never changed. |
-| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark (to rank the ones you use most first), in chrome.storage.local on your device. |
+| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark (to rank the ones you use most first), in chrome.storage.local on your device. Value lists you create in Settings, and the addresses of the bookmarks assigned to them, are saved in chrome.storage.sync, so Chrome syncs them across your computers when sync is on. |
 | `tabs` | When you open a bookmark, checks the URLs of your open tabs so it can switch to a tab that already shows that page instead of opening a duplicate. |
 | `favicon` | Shows each bookmark's site icon, from Chrome's local favicon cache, in the popup and on the Settings page. |
 
@@ -63,7 +64,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 
 **Data usage:**
 
-- Data collected: tick **Web history** only. The extension keeps the address and last-open time of each bookmark you open through it, to rank results. That fits Web history ("pages a user has visited... and time of visit"). It never leaves the device, but the Web Store asks for disclosure of locally stored data too.
+- Data collected: tick **Web history** only. The extension keeps the address and last-open time of each bookmark you open through it, to rank results. That fits Web history ("pages a user has visited... and time of visit"). It never leaves the device, but the Web Store asks for disclosure of locally stored data too. Value lists and the bookmark addresses they're assigned to are kept in chrome.storage.sync, which Chrome syncs through the user's Google account when sync is on; the extension itself sends them nowhere.
 - Tick all three certifications: no selling or transferring data to third parties, no use unrelated to the single purpose, no use for creditworthiness or lending.
 - **Privacy policy URL:** https://github.com/Nebur96/bookmark-searcher/blob/main/PRIVACY.md
 
