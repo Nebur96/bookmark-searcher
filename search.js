@@ -338,11 +338,13 @@ function pruneTracked(usage, now) {
     .forEach((u) => delete usage[u]);
 }
 
+// Also counts every open in stats.opens (for the support nudge in support.js), a plain total
+// that never decays and isn't touched by pruneUsage, clearUsage or foldChromeOpens.
 export async function recordOpen(url, now = Date.now()) {
-  const usage = await getUsage();
+  const { usage = {}, stats = {} } = await chrome.storage.local.get(['usage', 'stats']);
   usage[url] = { score: decayed(usage[url], now) + 1, last: now };
   pruneTracked(usage, now);
-  await chrome.storage.local.set({ usage });
+  await chrome.storage.local.set({ usage, stats: { ...stats, opens: (stats.opens ?? 0) + 1 } });
 }
 
 // Folds opens made elsewhere in Chrome into usage: each bookmark's last-opened time (lastUsed

@@ -4,6 +4,7 @@ import {
 import { getSettings, applySettings } from './settings.js';
 import { icons } from './icons.js';
 import { keyCombo, labelKeys } from './keys.js';
+import { SUPPORT_URL, NUDGE_AT, getSupportState, shouldNudge, dismissNudge } from './support.js';
 
 const MAX_RESULTS = 50;
 const input = document.getElementById('q');
@@ -159,6 +160,26 @@ async function open(i, where) {
   else Object.assign(usage, await getUsage());
 }
 
+// The one-time thank-you banner. Its buttons can't take focus, so the search field keeps it
+// and the keyboard works exactly as without the banner.
+async function renderNudge() {
+  if (!shouldNudge(await getSupportState())) return;
+  const nudge = document.getElementById('nudge');
+  document.getElementById('nudge-text').textContent = `You've opened ${NUDGE_AT} bookmarks with Bookmark Search ❤`;
+  for (const button of nudge.querySelectorAll('button')) {
+    button.addEventListener('mousedown', (e) => e.preventDefault());
+  }
+  document.getElementById('nudge-support').addEventListener('click', async () => {
+    await dismissNudge();
+    chrome.tabs.create({ url: SUPPORT_URL }); // the new tab closes the popup
+  });
+  document.getElementById('nudge-close').addEventListener('click', () => {
+    nudge.hidden = true;
+    dismissNudge();
+  });
+  nudge.hidden = false;
+}
+
 document.getElementById('settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 input.addEventListener('input', () => update()); // not update(event): typing resets the highlight
 input.addEventListener('keydown', (e) => {
@@ -186,3 +207,4 @@ input.addEventListener('keydown', (e) => {
 });
 
 update();
+renderNudge();

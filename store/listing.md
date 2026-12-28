@@ -56,7 +56,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 | Permission | Justification |
 | --- | --- |
 | `bookmarks` | Reads your bookmarks so you can search them and open them from the popup or the address bar. Bookmarks are never changed. |
-| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark, through the extension or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), to rank the ones you use most first, in chrome.storage.local on your device. Value lists you create in Settings, and the addresses of the bookmarks assigned to them, are saved in chrome.storage.sync, so Chrome syncs them across your computers when sync is on. |
+| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark, through the extension or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), to rank the ones you use most first, in chrome.storage.local on your device. Also saves there a total count of bookmarks opened through the extension and whether the one-time thank-you banner was dismissed; neither leaves the device. Value lists you create in Settings, and the addresses of the bookmarks assigned to them, are saved in chrome.storage.sync, so Chrome syncs them across your computers when sync is on. |
 | `tabs` | When you open a bookmark, checks the URLs of your open tabs so it can switch to a tab that already shows that page instead of opening a duplicate. |
 | `favicon` | Shows each bookmark's site icon, from Chrome's local favicon cache, in the popup and on the Settings page. |
 

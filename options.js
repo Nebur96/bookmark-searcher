@@ -5,6 +5,7 @@ import {
 import { getSettings, saveSettings, applySettings, applyAccent, clampMaxResults, ACCENT_PRESETS } from './settings.js';
 import { icons } from './icons.js';
 import { keyCombo, labelKeys } from './keys.js';
+import { SUPPORT_URL } from './support.js';
 
 labelKeys();
 
@@ -451,6 +452,13 @@ const [command] = await chrome.commands.getAll();
 document.getElementById('shortcut').textContent = command?.shortcut || 'Not set';
 document.getElementById('change-shortcut').addEventListener('click', () =>
   chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+
+// Support: hidden until there's a Ko-fi page to link to.
+
+if (SUPPORT_URL) {
+  document.getElementById('support').hidden = false;
+  document.getElementById('support-open').addEventListener('click', () => chrome.tabs.create({ url: SUPPORT_URL }));
+}
 
 const settings = await getSettings();
 applySettings(settings);
