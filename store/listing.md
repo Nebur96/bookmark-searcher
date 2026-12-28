@@ -56,7 +56,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 | Permission | Justification |
 | --- | --- |
 | `bookmarks` | Reads your bookmarks so you can search them and open them from the popup or the address bar. Bookmarks are never changed. |
-| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark (to rank the ones you use most first), in chrome.storage.local on your device. Value lists you create in Settings, and the addresses of the bookmarks assigned to them, are saved in chrome.storage.sync, so Chrome syncs them across your computers when sync is on. |
+| `storage` | Saves your settings, pinned bookmarks, and how often you open each bookmark, through the extension or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), to rank the ones you use most first, in chrome.storage.local on your device. Value lists you create in Settings, and the addresses of the bookmarks assigned to them, are saved in chrome.storage.sync, so Chrome syncs them across your computers when sync is on. |
 | `tabs` | When you open a bookmark, checks the URLs of your open tabs so it can switch to a tab that already shows that page instead of opening a duplicate. |
 | `favicon` | Shows each bookmark's site icon, from Chrome's local favicon cache, in the popup and on the Settings page. |
 
@@ -64,7 +64,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 
 **Data usage:**
 
-- Data collected: tick **Web history** only. The extension keeps the address and last-open time of each bookmark you open through it, to rank results. That fits Web history ("pages a user has visited... and time of visit"). It never leaves the device, but the Web Store asks for disclosure of locally stored data too. Value lists and the bookmark addresses they're assigned to are kept in chrome.storage.sync, which Chrome syncs through the user's Google account when sync is on; the extension itself sends them nowhere.
+- Data collected: tick **Web history** only. The extension keeps the address and last-open time of each bookmark you open, through it or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), to rank results, plus the time of the last counter reset. That fits Web history ("pages a user has visited... and time of visit"). It never leaves the device, but the Web Store asks for disclosure of locally stored data too. Value lists and the bookmark addresses they're assigned to are kept in chrome.storage.sync, which Chrome syncs through the user's Google account when sync is on; the extension itself sends them nowhere.
 - Tick all three certifications: no selling or transferring data to third parties, no use unrelated to the single purpose, no use for creditworthiness or lending.
 - **Privacy policy URL:** https://github.com/Nebur96/bookmark-searcher/blob/main/PRIVACY.md
 

@@ -3,6 +3,11 @@
 // Open counts decay so habits can change: a click is worth half as much after two weeks.
 const HALF_LIFE_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_TRACKED = 500;
+// Opens Chrome records outside the extension (bookmarks bar, bookmark manager) are folded
+// into usage, except those just after the extension's own open of the same URL (the same
+// open, counted already) or too old to matter.
+const OWN_OPEN_WINDOW_MS = 60 * 1000;
+const MAX_CHROME_OPEN_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_USAGE_BOOST = 4;
 
 // Strips accents (é -> e), then recomposes so other scripts' marks (e.g. Japanese
@@ -167,7 +172,8 @@ export async function listTemplates() {
 // With scopeFolderIds, only bookmarks inside those folders (or their subfolders) are kept;
 // folders that no longer exist are ignored, and if none remain everything is searched.
 // A template with a list becomes one entry per value, in list order, titled "Grafana · eu-01",
-// with the filled-in URL and also the raw template and the value.
+// with the filled-in URL and also the raw template and the value. Other entries keep
+// Chrome's last-opened time as lastUsed, when Chrome has one.
 export async function loadBookmarks(scopeFolderIds = []) {
   const [[root], lists] = await Promise.all([chrome.bookmarks.getTree(), getValueLists()]);
   const existing = collectFolderIds(root);
@@ -180,7 +186,14 @@ export async function loadBookmarks(scopeFolderIds = []) {
         const title = child.title || child.url;
         const folder = path.join(' / ');
         const values = isTemplate(child.url) ? valuesFor(child.url, lists) : [];
-        if (values.length === 0) { out.push(searchEntry(title, child.url, folder)); continue; }
+        if (values.length === 0) {
+          // Chrome's last-opened time (Chrome 114+). Not kept on value rows: it belongs to
+          // the raw template and can't credit one value.
+          const entry = searchEntry(title, child.url, folder);
+          if (child.dateLastUsed) entry.lastUsed = child.dateLastUsed;
+          out.push(entry);
+          continue;
+        }
         for (const value of values) {
           out.push({
             ...searchEntry(`${title} · ${value}`, fillTemplate(child.url, value), folder),
@@ -316,17 +329,41 @@ export async function getUsage() {
   return usage;
 }
 
+// Keeps the MAX_TRACKED most used URLs, dropping the least used.
+function pruneTracked(usage, now) {
+  const urls = Object.keys(usage);
+  if (urls.length <= MAX_TRACKED) return;
+  urls.sort((a, b) => decayed(usage[a], now) - decayed(usage[b], now))
+    .slice(0, urls.length - MAX_TRACKED)
+    .forEach((u) => delete usage[u]);
+}
+
 export async function recordOpen(url, now = Date.now()) {
   const usage = await getUsage();
   usage[url] = { score: decayed(usage[url], now) + 1, last: now };
-
-  const urls = Object.keys(usage);
-  if (urls.length > MAX_TRACKED) {
-    urls.sort((a, b) => decayed(usage[a], now) - decayed(usage[b], now))
-      .slice(0, urls.length - MAX_TRACKED)
-      .forEach((u) => delete usage[u]);
-  }
+  pruneTracked(usage, now);
   await chrome.storage.local.set({ usage });
+}
+
+// Folds opens made elsewhere in Chrome into usage: each bookmark's last-opened time (lastUsed
+// from loadBookmarks) counts as one open at that time, once. Chrome keeps only the latest
+// time, so several opens between two calls count as one. Times up to a reset, older than
+// 90 days, in the future, or within 60 s after the URL's last counted open are skipped.
+// Writes only if something changed. Returns usage.
+export async function foldChromeOpens(bookmarks, now = Date.now()) {
+  const { usage = {}, usageResetAt = 0 } = await chrome.storage.local.get(['usage', 'usageResetAt']);
+  let changed = false;
+  // Oldest first, so duplicate bookmarks of one URL fold in order.
+  for (const { url, lastUsed } of bookmarks.filter((b) => b.lastUsed).sort((a, b) => a.lastUsed - b.lastUsed)) {
+    if (lastUsed <= usageResetAt || lastUsed < now - MAX_CHROME_OPEN_AGE_MS || lastUsed > now) continue;
+    if (usage[url] && lastUsed <= usage[url].last + OWN_OPEN_WINDOW_MS) continue;
+    usage[url] = { score: decayed(usage[url], lastUsed) + 1, last: lastUsed };
+    changed = true;
+  }
+  if (!changed) return usage;
+  pruneTracked(usage, now);
+  await chrome.storage.local.set({ usage });
+  return usage;
 }
 
 // Same page if the URLs only differ by #fragment or a trailing slash.
@@ -392,8 +429,10 @@ export async function prunePins(allBookmarks) {
   return kept;
 }
 
-export async function clearUsage() {
+// Chrome's last-opened times up to now are ignored from then on, so nothing comes back.
+export async function clearUsage(now = Date.now()) {
   await chrome.storage.local.remove('usage');
+  await chrome.storage.local.set({ usageResetAt: now });
 }
 
 // Current (decayed) open score for a URL, e.g. for showing relative usage.

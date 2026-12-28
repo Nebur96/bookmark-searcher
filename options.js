@@ -1,5 +1,5 @@
 import {
-  loadBookmarks, rank, pruneUsage, prunePins, clearUsage, usageScore, getPins, setPins,
+  loadBookmarks, rank, pruneUsage, prunePins, clearUsage, foldChromeOpens, usageScore, getPins, setPins,
   getValueLists, saveValueLists, listTemplates, templateParts, parseValues,
 } from './search.js';
 import { getSettings, saveSettings, applySettings, applyAccent, clampMaxResults, ACCENT_PRESETS } from './settings.js';
@@ -193,11 +193,13 @@ toggleButton.addEventListener('click', () => {
 });
 
 async function renderUsage() {
-  const [bookmarks, { maxResults }] = await Promise.all([loadBookmarks(), getSettings()]);
+  const [bookmarks, { maxResults, searchFolders }] = await Promise.all([loadBookmarks(), getSettings()]);
+  // Opens elsewhere in Chrome count like in the popup: only bookmarks in the search scope.
+  await foldChromeOpens(await loadBookmarks(searchFolders));
   const usage = await pruneUsage(bookmarks); // so totals only count bookmarks that still exist
   const tracked = Object.keys(usage).length;
   summary.textContent = tracked === 0
-    ? 'Nothing tracked yet. Bookmarks you open from Bookmark Search get ranked higher over time.'
+    ? 'Nothing tracked yet. Bookmarks you open get ranked higher over time.'
     : `${tracked} bookmark${tracked === 1 ? '' : 's'} tracked. Clicks fade by half every two weeks.`;
 
   const top = rank(bookmarks, usage, '').slice(0, maxResults);
