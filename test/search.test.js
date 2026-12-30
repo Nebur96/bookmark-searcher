@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installFakeChrome } from './fake-chrome.js';
 import {
   loadBookmarks, rank, matchedOffsets, openUrl, prunePins, pruneUsage, mostUsed, recordOpen, getUsage, listTemplates,
-  parseValues,
+  parseValues, foldChromeOpens, clearUsage,
 } from '../search.js';
 
 // Loads bookmarks into the fake tree and returns the titles rank puts first for query.
@@ -389,5 +389,154 @@ describe('value lists', () => {
 
   test('parseValues trims, and drops blank lines and repeats', () => {
     assert.deepEqual(parseValues(' us-01\n\neu-01 \nus-01\n'), ['us-01', 'eu-01']);
+  });
+});
+
+describe('foldChromeOpens', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 28, 12);
+  const JIRA = 'https://jira.example.com/';
+  const WIKI = 'https://wiki.example.com/';
+  const HALF_LIFE = 14 * DAY;
+
+  async function setup({ tree, storage } = {}) {
+    const fake = installFakeChrome({ tree, storage });
+    return { fake, bookmarks: await loadBookmarks() };
+  }
+
+  test('adds one open at lastUsed for an unseen bookmark, and mostUsed lists them', async () => {
+    const { fake, bookmarks } = await setup({
+      tree: { 'Bookmarks Bar': [
+        bookmark('Wiki', WIKI), bookmark('Docs'), bookmark('Jira', JIRA),
+      ].map((b) => ({ ...b, dateLastUsed: { [WIKI]: now - 3 * DAY, [JIRA]: now - DAY }[b.url] })) },
+    });
+    const usage = await foldChromeOpens(bookmarks, now);
+    assert.deepEqual(usage, { [WIKI]: { score: 1, last: now - 3 * DAY }, [JIRA]: { score: 1, last: now - DAY } });
+    assert.deepEqual(fake.storage.usage, usage);
+    assert.deepEqual(mostUsed(bookmarks, usage, [], 10, now).map((b) => b.title), ['Jira', 'Wiki']);
+  });
+
+  test('folding the same date twice counts once, and does not write again', async () => {
+    const { fake, bookmarks } = await setup({ tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: now - DAY }] } });
+    await foldChromeOpens(bookmarks, now);
+    fake.calls.length = 0;
+    const usage = await foldChromeOpens(bookmarks, now + 1000);
+    assert.equal(usage[JIRA].score, 1);
+    assert.deepEqual(fake.calls, []);
+  });
+
+  test('a date within 60 s after the last open is skipped; a later one adds one, decayed to its time', async () => {
+    const last = now - 2 * HALF_LIFE;
+    const storage = { usage: { [JIRA]: { score: 4, last } } };
+    let { fake, bookmarks } = await setup({ tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: last + 60_000 }] }, storage });
+    assert.deepEqual(await foldChromeOpens(bookmarks, now), storage.usage);
+    assert.deepEqual(fake.calls, []);
+
+    ({ bookmarks } = await setup({ tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: last + HALF_LIFE }] }, storage }));
+    assert.deepEqual((await foldChromeOpens(bookmarks, now))[JIRA], { score: 4 / 2 + 1, last: last + HALF_LIFE });
+  });
+
+  test('bar opens on 5 days score like 5 opens through the extension on those days', async () => {
+    const days = [10, 8, 5, 2, 1].map((d) => now - d * DAY);
+    installFakeChrome();
+    for (const t of days) await recordOpen(JIRA, t);
+    const viaExtension = (await getUsage())[JIRA];
+
+    let storage = {};
+    for (const t of days) {
+      const fake = installFakeChrome({ tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: t }] }, storage });
+      await foldChromeOpens(await loadBookmarks(), t + 1000);
+      storage = fake.storage;
+    }
+    assert.deepEqual(storage.usage[JIRA], viaExtension);
+  });
+
+  test('dates up to usageResetAt, older than 90 days or in the future are skipped', async () => {
+    const { fake, bookmarks } = await setup({
+      tree: { 'Bookmarks Bar': [
+        { ...bookmark('Reset', 'https://a.example/'), dateLastUsed: now - 5 * DAY },
+        { ...bookmark('Old', 'https://b.example/'), dateLastUsed: now - 100 * DAY },
+        { ...bookmark('Future', 'https://c.example/'), dateLastUsed: now + DAY },
+        { ...bookmark('After reset', 'https://d.example/'), dateLastUsed: now - 4 * DAY },
+      ] },
+      storage: { usageResetAt: now - 5 * DAY },
+    });
+    assert.deepEqual(Object.keys(await foldChromeOpens(bookmarks, now)), ['https://d.example/']);
+    assert.deepEqual(Object.keys(fake.storage.usage), ['https://d.example/']);
+  });
+
+  test('duplicate bookmarks of one URL fold oldest date first', async () => {
+    const { bookmarks } = await setup({
+      tree: { 'Bookmarks Bar': [
+        { ...bookmark('Jira new', JIRA), dateLastUsed: now - HALF_LIFE },
+        { ...bookmark('Jira old', JIRA), dateLastUsed: now - 2 * HALF_LIFE },
+      ] },
+    });
+    assert.deepEqual((await foldChromeOpens(bookmarks, now))[JIRA], { score: 1 / 2 + 1, last: now - HALF_LIFE });
+  });
+
+  test('no storage.set when nothing changed', async () => {
+    const { fake, bookmarks } = await setup({ tree: { 'Bookmarks Bar': [bookmark('Jira', JIRA)] } });
+    assert.deepEqual(await foldChromeOpens(bookmarks, now), {});
+    assert.deepEqual(fake.calls, []);
+  });
+
+  test('keeps at most 500 tracked URLs, dropping the least used', async () => {
+    const usage = Object.fromEntries(Array.from({ length: 500 }, (_, i) =>
+      [`https://u${i}.example/`, { score: i === 0 ? 0.01 : 5, last: now - DAY }]));
+    const { fake, bookmarks } = await setup({
+      tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: now - DAY }] },
+      storage: { usage },
+    });
+    await foldChromeOpens(bookmarks, now);
+    assert.equal(Object.keys(fake.storage.usage).length, 500);
+    assert.ok(fake.storage.usage[JIRA]);
+    assert.ok(!fake.storage.usage['https://u0.example/']);
+  });
+
+  test('clearUsage removes usage and stores usageResetAt, so Chrome dates before it are ignored', async () => {
+    const { fake, bookmarks } = await setup({
+      tree: { 'Bookmarks Bar': [{ ...bookmark('Jira', JIRA), dateLastUsed: now - DAY }] },
+      storage: { usage: { [JIRA]: { score: 3, last: now - DAY } } },
+    });
+    await clearUsage(now);
+    assert.equal(fake.storage.usage, undefined);
+    assert.equal(fake.storage.usageResetAt, now);
+    assert.deepEqual(await foldChromeOpens(bookmarks, now + 1000), {});
+  });
+});
+
+describe('lastUsed from Chrome', () => {
+  const GRAFANA = 'https://grafana.example.com/d/abc?var-cluster=%s';
+  const T = Date.UTC(2026, 11, 27);
+
+  test('fake-chrome passes dateLastUsed through', async () => {
+    const { root } = installFakeChrome({ tree: { 'Bookmarks Bar': [{ ...bookmark('Jira'), dateLastUsed: T }, bookmark('Wiki')] } });
+    const [jira, wiki] = root.children[0].children;
+    assert.equal(jira.dateLastUsed, T);
+    assert.ok(!('dateLastUsed' in wiki));
+  });
+
+  test('loadBookmarks sets lastUsed on plain entries and unassigned templates, not on value rows', async () => {
+    const JIRA_T = 'https://jira.example.com/browse/%s';
+    installFakeChrome({
+      tree: { 'Bookmarks Bar': [
+        { ...bookmark('Grafana', GRAFANA), dateLastUsed: T },
+        { ...bookmark('Jira', JIRA_T), dateLastUsed: T },
+        { ...bookmark('Docs', 'https://docs.example.com/'), dateLastUsed: T },
+        bookmark('Never', 'https://never.example.com/'),
+      ] },
+      sync: { valueLists: [{ id: 'r1', name: 'Regions', values: ['us-01', 'eu-01'] }], valueListFor: { [GRAFANA]: 'r1' } },
+    });
+    const bookmarks = await loadBookmarks();
+    assert.deepEqual(bookmarks.map((b) => [b.title, b.lastUsed]), [
+      ['Grafana · us-01', undefined],
+      ['Grafana · eu-01', undefined],
+      ['Jira', T],
+      ['Docs', T],
+      ['Never', undefined],
+    ]);
+    const usage = await foldChromeOpens(bookmarks, T + 1000);
+    assert.deepEqual(Object.keys(usage).sort(), [JIRA_T, 'https://docs.example.com/'].sort());
   });
 });

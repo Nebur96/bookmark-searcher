@@ -1,13 +1,17 @@
 // A stand-in for the parts of the chrome extension API that search.js uses, so it can run in Node.
 
-// tree: the bookmark folders under the root, e.g. { 'Bookmarks Bar': [{ title, url }, { title: 'Work', children: [...] }] }.
+// tree: the bookmark folders under the root, e.g. { 'Bookmarks Bar': [{ title, url, dateLastUsed }, { title: 'Work', children: [...] }] }.
 // storage / sync: the initial contents of chrome.storage.local and chrome.storage.sync.
 // windows: [{ id, focused, incognito }]; tabs: [{ id, windowId, url, pendingUrl, active, lastAccessed, incognito }].
 export function installFakeChrome({ tree = {}, storage = {}, sync = {}, windows = [{ id: 1, focused: true, incognito: false }], tabs = [] } = {}) {
   let nextId = 1;
   const toNode = (item, parentId) => {
     const id = String(nextId++);
-    if (!item.children) return { id, parentId, title: item.title, url: item.url };
+    if (!item.children) {
+      const node = { id, parentId, title: item.title, url: item.url };
+      if (item.dateLastUsed !== undefined) node.dateLastUsed = item.dateLastUsed;
+      return node;
+    }
     return { id, parentId, title: item.title, children: item.children.map((c) => toNode(c, id)) };
   };
   const root = { id: String(nextId++), title: '', children: [] };

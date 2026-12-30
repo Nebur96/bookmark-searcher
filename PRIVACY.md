@@ -1,12 +1,12 @@
 # Privacy policy
 
-_Last updated: 24 December 2026_
+_Last updated: 28 December 2026_
 
 Bookmark Search is a Chrome extension for searching and opening your bookmarks. It runs entirely in your browser. It has no server and sends nothing over the network itself. It has no analytics, ads or tracking.
 
 ## What it reads
 
-- **Your bookmarks** (`bookmarks` permission), to search them and show which folder each one is in. It never changes your bookmarks.
+- **Your bookmarks** (`bookmarks` permission), to search them and show which folder each one is in, and the time Chrome records for when each bookmark was last opened, to count bookmarks you open elsewhere in Chrome. It never changes your bookmarks.
 - **The addresses of your open tabs** (`tabs` permission). It checks them only when you open a bookmark, so it can switch to a tab that already shows that page instead of opening a duplicate.
 - **Site icons** (`favicon` permission), from Chrome's own icon cache, to show next to each bookmark.
 
@@ -15,7 +15,7 @@ Bookmark Search is a Chrome extension for searching and opening your bookmarks. 
 Most of it is in `chrome.storage.local`, which stays on your device and isn't synced to your Google account:
 
 - **Settings:** theme, accent color, compact mode, which folders to search, and how many bookmarks to list.
-- **Usage history:** for each bookmark you open through the extension, its address, a count of how often you open it, and when you last opened it. This ranks the bookmarks you use most higher. Old opens count for less over time. At most 500 bookmarks are tracked, and entries for deleted bookmarks are removed.
+- **Usage history:** for each bookmark you open, through the extension or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), its address, a count of how often you open it, and when you last opened it. This ranks the bookmarks you use most higher. Old opens count for less over time. At most 500 bookmarks are tracked, and entries for deleted bookmarks are removed. When you reset the counter, the time of the reset is stored too, so earlier opens aren't counted again.
 - **Pinned bookmarks:** the addresses of the bookmarks you pin, in order.
 
 Value lists are in `chrome.storage.sync` instead, so they follow you to your other computers:

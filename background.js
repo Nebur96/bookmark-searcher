@@ -1,5 +1,5 @@
 // Address-bar mode: type "b", then Space, then your query.
-import { loadBookmarks, rank, matchedOffsets, getUsage, openUrl } from './search.js';
+import { loadBookmarks, rank, matchedOffsets, getUsage, foldChromeOpens, openUrl } from './search.js';
 import { getSettings, DEFAULTS } from './settings.js';
 import { drawLogo } from './logo.js';
 
@@ -85,7 +85,11 @@ function describe(b, text) {
 }
 
 chrome.omnibox.onInputStarted.addListener(() => {
-  getBookmarks(); // warm the cache while the first letters are typed
+  // Chrome's last-opened times change with no bookmark event, so reload the bookmarks and
+  // fold in opens made elsewhere in Chrome. This also warms the caches while the first
+  // letters are typed. The usage write clears usageCache again via storage.onChanged.
+  bookmarksCache = null;
+  usageCache = cached(async () => foldChromeOpens(await getBookmarks()), () => { usageCache = null; });
   chrome.omnibox.setDefaultSuggestion({ description: 'Search your bookmarks' });
 });
 

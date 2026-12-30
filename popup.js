@@ -1,4 +1,6 @@
-import { loadBookmarks, liveFolderIds, rank, mostUsed, getUsage, getPins, togglePin, openUrl } from './search.js';
+import {
+  loadBookmarks, liveFolderIds, rank, mostUsed, getUsage, foldChromeOpens, getPins, togglePin, openUrl,
+} from './search.js';
 import { getSettings, applySettings } from './settings.js';
 import { icons } from './icons.js';
 import { keyCombo, labelKeys } from './keys.js';
@@ -15,9 +17,11 @@ document.getElementById('settings').innerHTML = icons.settings();
 
 const settings = await getSettings();
 applySettings(settings);
-const [bookmarks, usage, liveScope] = await Promise.all([
-  loadBookmarks(settings.searchFolders), getUsage(), liveFolderIds(settings.searchFolders),
+const [bookmarks, liveScope] = await Promise.all([
+  loadBookmarks(settings.searchFolders), liveFolderIds(settings.searchFolders),
 ]);
+// Bookmarks opened elsewhere in Chrome since the last check count too.
+const usage = await foldChromeOpens(bookmarks);
 let pins = new Set(await getPins());
 let results = [];
 let selected = 0;
@@ -70,7 +74,7 @@ function render() {
     empty.className = 'empty';
     empty.textContent = input.value
       ? 'No bookmarks match. Try fewer letters, e.g. "pu1 ds".'
-      : 'Bookmarks you open from here will show up first.';
+      : 'Bookmarks you open will show up here.';
     list.append(empty);
     return;
   }
