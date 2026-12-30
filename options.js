@@ -456,6 +456,8 @@ document.getElementById('change-shortcut').addEventListener('click', () =>
 // Support: hidden until there's a Ko-fi page to link to.
 
 if (SUPPORT_URL) {
+  document.getElementById('support-heart').innerHTML = icons.heart();
+  document.getElementById('support-coffee').innerHTML = icons.coffee();
   document.getElementById('support').hidden = false;
   document.getElementById('support-open').addEventListener('click', () => chrome.tabs.create({ url: SUPPORT_URL }));
 }
