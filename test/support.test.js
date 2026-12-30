@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeChrome } from './fake-chrome.js';
 import { recordOpen, openUrl, clearUsage, pruneUsage } from '../search.js';
-import { NUDGE_AT, getSupportState, shouldNudge, dismissNudge } from '../support.js';
+import { NUDGE_AT, getSupportState, shouldNudge, dismissNudge, supportText, reviewUrl } from '../support.js';
 
 const URL_A = 'https://a.example/';
 const KOFI = 'https://ko-fi.com/example';
@@ -70,5 +70,24 @@ describe('support nudge', () => {
     await dismissNudge();
     assert.equal(storage.supportNudge, 'done');
     assert.deepEqual(await getSupportState(), { opens: 0, nudgeDone: true });
+  });
+});
+
+describe('support section', () => {
+  test('supportText has no count before the first open', () => {
+    const plain = 'Bookmark Search is free and runs entirely on your device. If it saves you time, you can buy me a coffee on Ko-fi.';
+    assert.equal(supportText(0), plain);
+    assert.equal(supportText(undefined), plain);
+  });
+
+  test('supportText leads with the open count, singular for one, with thousands separators', () => {
+    assert.equal(supportText(1), "You've opened 1 bookmark with Bookmark Search. It's free and runs entirely on your device. If it saves you time, you can buy me a coffee on Ko-fi.");
+    assert.match(supportText(2), /^You've opened 2 bookmarks with Bookmark Search\. /);
+    assert.match(supportText(1284), /^You've opened 1,284 bookmarks /);
+  });
+
+  test('reviewUrl points at the extension\'s reviews on the Chrome Web Store', () => {
+    assert.equal(reviewUrl('abcdefghijklmnopabcdefghijklmnop'),
+      'https://chromewebstore.google.com/detail/abcdefghijklmnopabcdefghijklmnop/reviews');
   });
 });
