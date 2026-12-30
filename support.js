@@ -3,8 +3,8 @@
 // Stored in chrome.storage.local: stats: { opens } (counted by recordOpen in search.js) and
 // supportNudge: 'done' once the popup banner is dismissed.
 
-// The Ko-fi page. While it's empty, the Settings section and the popup banner stay hidden.
-export const SUPPORT_URL = '';
+// The Ko-fi page. Set it to '' to hide the Settings section and the popup banner.
+export const SUPPORT_URL = 'https://ko-fi.com/rfpereira';
 
 // Opens through the extension before the popup shows the banner, once.
 export const NUDGE_AT = 200;
