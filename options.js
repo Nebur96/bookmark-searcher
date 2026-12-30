@@ -5,6 +5,7 @@ import {
 import { getSettings, saveSettings, applySettings, applyAccent, clampMaxResults, ACCENT_PRESETS } from './settings.js';
 import { icons } from './icons.js';
 import { keyCombo, labelKeys } from './keys.js';
+import { SUPPORT_URL, supportText, reviewUrl, getSupportState } from './support.js';
 
 labelKeys();
 
@@ -451,6 +452,23 @@ const [command] = await chrome.commands.getAll();
 document.getElementById('shortcut').textContent = command?.shortcut || 'Not set';
 document.getElementById('change-shortcut').addEventListener('click', () =>
   chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+
+// Support: hidden until there's a Ko-fi page to link to. The text shows the user's open count,
+// and the review link shows only for a store install, whose ID is the one on the store.
+// management.getSelf needs no permission.
+async function renderSupport() {
+  document.getElementById('support-heart').innerHTML = icons.heart();
+  document.getElementById('support-coffee').innerHTML = icons.coffee();
+  document.getElementById('support-open').addEventListener('click', () => chrome.tabs.create({ url: SUPPORT_URL }));
+  document.getElementById('support-text').textContent = supportText((await getSupportState()).opens);
+  document.getElementById('support').hidden = false;
+  if ((await chrome.management?.getSelf())?.installType !== 'normal') return;
+  const review = document.getElementById('support-review');
+  review.addEventListener('click', () => chrome.tabs.create({ url: reviewUrl(chrome.runtime.id) }));
+  review.hidden = false;
+}
+
+if (SUPPORT_URL) renderSupport(); // not awaited, so the rest of Settings doesn't wait on it
 
 const settings = await getSettings();
 applySettings(settings);

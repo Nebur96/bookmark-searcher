@@ -16,5 +16,7 @@ export const icons = {
   arrowUp: (s = 15) => svg(s, '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>'),
   arrowDown: (s = 15) => svg(s, '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>'),
   x: (s = 15) => svg(s, '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  heart: (s = 13) => svg(s, '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+  coffee: (s = 15) => svg(s, '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>'),
   enter: (s = 14) => svg(s, '<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>'),
 };

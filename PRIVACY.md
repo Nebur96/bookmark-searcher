@@ -17,6 +17,7 @@ Most of it is in `chrome.storage.local`, which stays on your device and isn't sy
 - **Settings:** theme, accent color, compact mode, which folders to search, and how many bookmarks to list.
 - **Usage history:** for each bookmark you open, through the extension or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), its address, a count of how often you open it, and when you last opened it. This ranks the bookmarks you use most higher. Old opens count for less over time. At most 500 bookmarks are tracked, and entries for deleted bookmarks are removed. When you reset the counter, the time of the reset is stored too, so earlier opens aren't counted again.
 - **Pinned bookmarks:** the addresses of the bookmarks you pin, in order.
+- **Open counter:** a single number counting how many bookmarks you've opened through the extension, shown in the Support section of Settings, and whether you've dismissed the one-time thank-you banner it shows in the popup after 200 opens. **Reset counter** under Ranking leaves this number alone.
 
 Value lists are in `chrome.storage.sync` instead, so they follow you to your other computers:
 

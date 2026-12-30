@@ -24,6 +24,10 @@ To change the hotkey, go to `chrome://extensions/shortcuts`.
 
 Everything stays in your browser, except value lists, which Chrome syncs with your profile: see [PRIVACY.md](PRIVACY.md).
 
+## Support
+
+Bookmark Search is free. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/rfpereira).
+
 ## Tests
 
 The search ranking, highlighting, tab switching and pruning in `search.js` are tested with Node's built-in test runner, so there's nothing to install (Node 20+):

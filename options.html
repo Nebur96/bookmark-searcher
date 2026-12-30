@@ -63,6 +63,15 @@
     .link:hover { text-decoration: underline; }
     .link[hidden] { display: none; }
     .row.stack { flex-direction: column; align-items: stretch; }
+    /* Support: tinted with the accent so it stands out from the plain cards above. */
+    section.support { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+    section.support > h2 { display: flex; align-items: center; gap: 6px; color: var(--accent-strong);
+                           border-bottom-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+    section.support .btn { display: inline-flex; align-items: center; gap: 7px; background: var(--accent);
+                           border-color: var(--accent); color: #fff; }
+    section.support h2 span, section.support .btn span { display: inline-flex; }
+    section.support .support-copy { display: flex; flex-direction: column; }
+    section.support .btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
     .row.stack .head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .status { color: var(--accent-strong); font-size: 12.5px; margin-top: 10px; }
 
@@ -253,6 +262,17 @@
           <div class="hint">You can also type <kbd>b</kbd> then Space in the address bar.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px"><kbd id="shortcut">…</kbd><button class="btn" id="change-shortcut">Change</button></div>
+      </div>
+    </section>
+
+    <section id="support" class="support" hidden>
+      <h2><span id="support-heart"></span>Support</h2>
+      <div class="row">
+        <div class="support-copy">
+          <div id="support-text">Bookmark Search is free and runs entirely on your device. If it saves you time, you can buy me a coffee on Ko-fi.</div>
+          <button class="link" id="support-review" hidden>Or leave a review on the Chrome Web Store</button>
+        </div>
+        <button class="btn" id="support-open"><span id="support-coffee"></span>Support on Ko-fi</button>
       </div>
     </section>
   </main>
