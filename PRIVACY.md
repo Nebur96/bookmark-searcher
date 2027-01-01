@@ -1,5 +1,7 @@
 # Privacy policy
 
+> The current version of this policy is on the website: https://nebur96.github.io/bookmark-searcher/privacy.html
+
 _Last updated: 28 December 2026_
 
 Bookmark Search is a Chrome extension for searching and opening your bookmarks. It runs entirely in your browser. It has no server and sends nothing over the network itself. It has no analytics, ads or tracking.

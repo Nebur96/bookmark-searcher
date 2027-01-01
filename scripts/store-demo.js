@@ -123,3 +123,6 @@ if (params.has('q')) {
     input.dispatchEvent(new Event('input'));
   }, 20);
 }
+
+// make-store-images.mjs sizes the website's popup images to the popup's height, which it reads from here.
+setInterval(() => { document.documentElement.dataset.height = Math.ceil(document.body.getBoundingClientRect().height); }, 50);
