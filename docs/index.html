@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookmark Search: find any bookmark in a few keystrokes</title>
+  <meta name="description" content="A free Chrome extension that fuzzy-searches your bookmarks from a keyboard shortcut or the address bar and opens the one you pick. Runs entirely in your browser.">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/icon-32.png">
+  <link rel="apple-touch-icon" href="images/icon-128.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="band">
+    <header class="wrap top">
+      <a class="brand" href="./"><img src="images/icon-32.png" alt="" width="32" height="32">Bookmark Search</a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#how-to-use">How to use</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </header>
+
+    <section class="wrap hero">
+      <div>
+        <h1>Find any bookmark in a few keystrokes</h1>
+        <p class="lead">Press a shortcut, type a few letters and press Enter. Matching is fuzzy, so “gh pr” finds “Pull requests · GitHub”.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://chromewebstore.google.com/detail/bookmark-search/lgbffklpebdhcmkipnmblagfomnklikn">Add to Chrome</a>
+          <p class="note">Free · No account</p>
+        </div>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/search-dark.png">
+        <img class="shot" src="images/search-light.png" width="600" height="476"
+             alt="The Bookmark Search popup: typing “gh pr” lists Pull requests · GitHub first, with its site and folder.">
+      </picture>
+    </section>
+  </div>
+
+  <main>
+    <section id="features" class="wrap split">
+      <div>
+        <h2>Features</h2>
+        <ul class="features">
+          <li><strong>Fuzzy search.</strong> Titles, folders and sites, ignoring accents and capitals across all folders or only the ones you choose.</li>
+          <li><strong>From the address bar too.</strong> Type <kbd>b</kbd>, Space, then your search.</li>
+          <li><strong>Learns with you.</strong> Suggests bookmarks you open most from anywhere in Chrome. Pin the ones that should stay there.</li>
+          <li><strong>No duplicate tabs.</strong> If a bookmark is already open, it switches to that tab.</li>
+          <li><strong>Value lists.</strong> One bookmark, many versions: put <code>%s</code> where the address changes and list what goes there.</li>
+          <li><strong>Make it yours.</strong> Light or dark, accent colors, customize it as you want.</li>
+        </ul>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/most-used-dark.png">
+        <img class="shot" src="images/most-used-light.png" width="600" height="563" loading="lazy"
+             alt="The popup before you type: two pinned bookmarks at the top, then the most used ones.">
+      </picture>
+    </section>
+
+    <section id="how-to-use" class="wrap">
+      <h2>How to use</h2>
+      <ol class="steps">
+        <li><strong>Press the shortcut</strong> <kbd>⌘⇧K</kbd> on a Mac, <kbd>Ctrl+Shift+K</kbd> elsewhere. Or type <kbd>b</kbd> and Space in the address bar.</li>
+        <li><strong>Type a few letters</strong> From a title, folder or site, in any order.</li>
+        <li><strong>Press Enter</strong> Hold <kbd>⇧</kbd> for this tab, <kbd>⌘</kbd>/<kbd>Ctrl</kbd> for a background tab or <kbd>⌥</kbd>/<kbd>Alt</kbd> for a new window.</li>
+      </ol>
+    </section>
+
+    <div class="strip">
+      <div class="wrap pair">
+        <section id="privacy">
+          <h2>Private by design</h2>
+          <p>It runs entirely in your browser: no server, no analytics, no tracking. Only your value lists leave your device, through Chrome sync.</p>
+          <a href="privacy.html">Privacy policy</a>
+        </section>
+        <section id="support">
+          <h2>Free, fueled by coffee</h2>
+          <p>If it saves you time, you can buy me a coffee.</p>
+          <div class="actions">
+            <a class="btn kofi" href="https://ko-fi.com/rfpereira">☕ Support on Ko-fi</a>
+            <a href="https://chromewebstore.google.com/detail/bookmark-search/lgbffklpebdhcmkipnmblagfomnklikn/reviews">Leave a review</a>
+            <a href="https://github.com/Nebur96/bookmark-searcher/issues">Report a bug</a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="faq" class="wrap faq">
+      <h2>FAQ</h2>
+      <details>
+        <summary>What are the keyboard shortcuts?</summary>
+        <table class="keys">
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl+P</kbd> <kbd>Ctrl+N</kbd></td><td>Move up and down</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td>Open in a new tab, or switch to it if it's already open</td></tr>
+          <tr><td><kbd>⇧ Enter</kbd></td><td>Open in this tab</td></tr>
+          <tr><td><kbd>⌘ Enter</kbd> / <kbd>Ctrl+Enter</kbd></td><td>Open in a background tab (the popup stays open)</td></tr>
+          <tr><td><kbd>⌥ Enter</kbd> / <kbd>Alt+Enter</kbd></td><td>Open in a new window</td></tr>
+          <tr><td><kbd>⌥ P</kbd> / <kbd>Alt+P</kbd></td><td>Pin or unpin</td></tr>
+          <tr><td><kbd>⌘ C</kbd> / <kbd>Ctrl+C</kbd></td><td>Copy the link</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close</td></tr>
+        </table>
+        <p>To change the shortcut that opens the search, go to <code>chrome://extensions/shortcuts</code>.</p>
+      </details>
+      <details>
+        <summary>How do I set up a value list?</summary>
+        <p>A value list fills in a blank in a bookmark's address, so one bookmark shows up once for each value. For example, a “Weather” bookmark with a list of cities:</p>
+        <ol>
+          <li><strong>Add the blank.</strong> Edit the bookmark (right-click → Edit) and put <code>%s</code> where the changing part goes:
+            <code class="example">https://www.google.com/search?q=weather+%s</code></li>
+          <li><strong>Make the list.</strong> Open Settings → Value lists, click <strong>Add list</strong>, name it and type one value per line: Lisbon, Porto, London.</li>
+          <li><strong>Connect them.</strong> Under <strong>Bookmarks with %s</strong>, pick the list for that bookmark.</li>
+        </ol>
+        <p>Search now shows “Weather · Lisbon”, “Weather · Porto” and “Weather · London”, and each one opens its own page.</p>
+      </details>
+      <details>
+        <summary>Does it change my bookmarks?</summary>
+        <p>No. It only reads them.</p>
+      </details>
+      <details>
+        <summary>Does it sync between my computers?</summary>
+        <p>Value lists do, through Chrome sync, like your bookmarks. Settings, pins and usage history stay on each computer.</p>
+      </details>
+      <details>
+        <summary>Why does it need these permissions?</summary>
+        <ul>
+          <li><strong>Bookmarks:</strong> to search your bookmarks and open them. They're never changed.</li>
+          <li><strong>Tabs:</strong> when you open a bookmark, to check whether a tab already shows it and switch to that tab instead of opening a duplicate.</li>
+          <li><strong>Storage:</strong> to save your settings, pins, value lists and how often you open each bookmark.</li>
+          <li><strong>Favicon:</strong> to show each site's icon, from Chrome's own icon cache.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>How do I reset the ranking?</summary>
+        <p>Open Settings and click <strong>Reset counter</strong> under Ranking.</p>
+      </details>
+      <details>
+        <summary>Does it work outside Chrome?</summary>
+        <p>It's built and tested for Chrome only. Browsers built on Chrome's engine, such as Edge and Brave, can install it from the Chrome Web Store (Edge after you allow extensions from other stores), so it may work there, but it isn't tested. It doesn't work in Firefox or Safari.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Bookmark Search</span>
+      <nav aria-label="Links">
+        <a href="https://github.com/Nebur96/bookmark-searcher">GitHub</a>
+        <a href="https://github.com/Nebur96/bookmark-searcher/releases">Release notes</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

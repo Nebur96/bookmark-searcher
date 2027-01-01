@@ -39,7 +39,7 @@ To change the shortcut, open chrome://extensions/shortcuts.
 - **Screenshots, in this order:** `store/1-search.png`, `store/2-most-used.png`, `store/3-settings.png`
 - **Small promo tile:** `store/promo.png`
 - **Marquee promo tile:** none (only needed to be featured in the store's marquee)
-- **Homepage URL:** https://github.com/Nebur96/bookmark-searcher
+- **Homepage URL:** https://nebur96.github.io/bookmark-searcher/
 - **Support URL:** https://github.com/Nebur96/bookmark-searcher/issues
 - **Mature content:** off
 
@@ -66,7 +66,7 @@ Search your bookmarks from a keyboard shortcut or the address bar, and open the 
 
 - Data collected: tick **Web history** only. The extension keeps the address and last-open time of each bookmark you open, through it or elsewhere in Chrome (taken from the last-opened time Chrome keeps for each bookmark), to rank results, plus the time of the last counter reset. That fits Web history ("pages a user has visited... and time of visit"). It never leaves the device, but the Web Store asks for disclosure of locally stored data too. Value lists and the bookmark addresses they're assigned to are kept in chrome.storage.sync, which Chrome syncs through the user's Google account when sync is on; the extension itself sends them nowhere.
 - Tick all three certifications: no selling or transferring data to third parties, no use unrelated to the single purpose, no use for creditworthiness or lending.
-- **Privacy policy URL:** https://github.com/Nebur96/bookmark-searcher/blob/main/PRIVACY.md
+- **Privacy policy URL:** https://nebur96.github.io/bookmark-searcher/privacy.html
 
 ## Distribution
 
