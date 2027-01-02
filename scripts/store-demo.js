@@ -1,7 +1,7 @@
 // Loaded ahead of popup.js or options.js by make-store-images.mjs: swaps in the tests' fake chrome
 // API, filled with made-up bookmarks, so the pages render as ordinary web pages.
 // The query string sets the view: theme=light|dark, q=<text typed in the popup>,
-// scope=<folder titles to search, comma-separated>.
+// scope=<folder titles to search, comma-separated>, lists=1 to load the demo value list.
 import { installFakeChrome } from '../test/fake-chrome.js';
 
 const params = new URLSearchParams(location.search);
@@ -59,6 +59,7 @@ const tree = {
       { title: 'Porto weekend – Airbnb', url: 'https://www.airbnb.com/rooms/48213' },
     ] },
     { title: 'Home', children: [
+      { title: 'Weather', url: 'https://www.google.com/search?q=weather+%s' },
       { title: 'Sourdough starter – King Arthur', url: 'https://www.kingarthurbaking.com/recipes/sourdough-starter-recipe' },
       { title: 'Spotify – Focus playlist', url: 'https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ' },
     ] },
@@ -78,12 +79,23 @@ const OPENS = {
   'https://northwind.sentry.io/issues/': [5, 50],
   'https://nodejs.org/api/test.html': [4, 70],
   'https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ': [4, 6],
+  // Rows of the Weather value list (lists=1), so the value-lists shot lists them in list order.
+  'https://www.google.com/search?q=weather+Lisbon': [7, 2],
+  'https://www.google.com/search?q=weather+Porto': [4, 30],
+  'https://www.google.com/search?q=weather+London': [2, 70],
 };
 const usage = Object.fromEntries(Object.entries(OPENS).map(([url, [score, hours]]) =>
   [url, { score, last: now - hours * HOUR }]));
 const pins = ['https://mail.google.com/mail/u/0/#inbox', 'https://calendar.google.com/calendar/u/0/r/week'];
 
-const { root, storage } = installFakeChrome({ tree, storage: { usage, pins } });
+// The value list behind the Weather template, which search expands into one row per city. Only the
+// value-lists shot (lists=1) loads it, so the other shots' searches don't pick up the extra rows.
+const sync = params.has('lists') ? {
+  valueLists: [{ id: 'cities', name: 'Cities', values: ['Lisbon', 'Porto', 'London'] }],
+  valueListFor: { 'https://www.google.com/search?q=weather+%s': 'cities' },
+} : {};
+
+const { root, storage } = installFakeChrome({ tree, storage: { usage, pins }, sync });
 
 const folderIds = (node, titles) => (node.children ?? []).flatMap((child) =>
   child.url ? [] : [...(titles.includes(child.title) ? [child.id] : []), ...folderIds(child, titles)]);

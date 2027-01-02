@@ -21,7 +21,7 @@ FEATURES
 • Address-bar search: type b, then Space, then what you're looking for
 • Learns what you use: bookmarks you open often rank higher, and old habits fade
 • A "Most used" list before you type, with pinned bookmarks at the top
-• Value lists: put %s in a bookmark's URL and pick a list like "Regions: us-01, eu-01" in Settings, and one bookmark shows up once per value
+• Value lists: put %s in a bookmark's URL and pick a list like "Cities: Lisbon, Porto, London" in Settings, and one bookmark shows up once per value
 • Switches to the tab if a bookmark is already open, instead of opening a duplicate
 • Open in a new tab, this tab, a background tab or a new window, or copy the link
 • Search only the folders you choose
@@ -36,7 +36,7 @@ To change the shortcut, open chrome://extensions/shortcuts.
 - **Category:** Functionality & UI
 - **Language:** English
 - **Store icon:** `icons/icon-128.png`
-- **Screenshots, in this order:** `store/1-search.png`, `store/2-most-used.png`, `store/3-settings.png`
+- **Screenshots, in this order:** `store/1-search.png`, `store/2-most-used.png`, `store/3-value-lists.png`, `store/4-settings.png`
 - **Small promo tile:** `store/promo.png`
 - **Marquee promo tile:** none (only needed to be featured in the store's marquee)
 - **Homepage URL:** https://nebur96.github.io/bookmark-searcher/

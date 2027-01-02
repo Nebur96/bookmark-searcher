@@ -43,10 +43,15 @@
       title: 'Your go-to bookmarks, before you type',
       text: 'Bookmarks you open often rise to the top, and pinned ones stay there. If a bookmark is already open, it switches to that tab.',
     },
-    '3-settings': {
+    '3-value-lists': {
+      page: 'popup.html?q=weather&lists=1', width: 600,
+      title: 'One bookmark, every city',
+      text: 'Put %s in a bookmark’s address and pick a list of values in Settings. Search shows one row per value, and your lists sync to your other computers.',
+    },
+    '4-settings': {
       page: 'options.html?scope=Work,Docs', width: 712, settings: true,
       title: 'Make it yours',
-      text: 'Light or dark theme, accent color, compact rows, and which folders to search. Everything stays on your device.',
+      text: 'Light or dark theme, accent color, compact rows, and which folders to search. Your settings and history stay on your device.',
     },
   };
 
@@ -69,7 +74,8 @@
     document.body.append(frame);
     // The popup sizes itself to its content, as it does in Chrome's popup bubble.
     if (!shot.settings) setInterval(() => {
-      const height = frame.contentDocument?.documentElement.scrollHeight;
+      // The body's height, not the page's scroll height, which never drops below the frame's own.
+      const height = Math.ceil(frame.contentDocument?.body?.getBoundingClientRect().height ?? 0);
       if (height) frame.style.height = `${height}px`;
     }, 50);
   }
