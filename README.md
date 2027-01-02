@@ -10,7 +10,7 @@ A Chrome extension to fuzzy-search your bookmarks from a hotkey and jump straigh
 - **Address-bar mode** — type `b`, then Space, then your query in the omnibox.
 - **Usage-based ranking** — bookmarks you open more often rank higher over time, whether you open them from the extension or elsewhere in Chrome (from the last-opened time Chrome keeps for each bookmark, Chrome 114+). This stays on your device.
 - **Pinned bookmarks** and a "Most used" view.
-- **Value lists** — put `%s` in a bookmark's URL and assign it a list in Settings (e.g. "Regions: us-01, eu-01"); search shows one row per value, with `%s` filled in. Lists sync across your devices.
+- **Value lists** — put `%s` in a bookmark's URL and assign it a list in Settings (e.g. a "Weather" bookmark with "Cities: Lisbon, Porto, London"); search shows one row per value, with `%s` filled in. Lists sync across your devices.
 - **Switch to open tab** — opening a bookmark that's already open jumps to its tab.
 - **Customizable** — theme (light/dark/system), density, accent color, and which folders to search.
 
@@ -62,7 +62,8 @@ node scripts/make-icons.mjs
 
 1. Bump `version` in `manifest.json` and `package.json`, and commit.
 2. `npm run package` zips the committed extension files into `dist/bookmark-search-<version>.zip`.
-3. Upload the zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). [`store/listing.md`](store/listing.md) has the listing text, permission justifications and privacy answers.
+3. Create a GitHub release `v<version>` with the release notes and the zip attached (`gh release create v<version> --draft --target main --notes-file <notes> dist/bookmark-search-<version>.zip`, then publish it, which creates the tag).
+4. Upload the same zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). [`store/listing.md`](store/listing.md) has the listing text, permission justifications and privacy answers.
 
 The store screenshots and promo tile in `store/` show the popup and Settings with made-up bookmarks (`scripts/store-demo.js`). The same script renders the website's images in `docs/images/`: the popup alone, in light and dark, without captions. To regenerate them after a UI change (needs Chrome and an internet connection for favicons):
 

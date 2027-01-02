@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { findChrome } from './chrome.mjs';
 
-const IMAGES = { '1-search': [1280, 800], '2-most-used': [1280, 800], '3-settings': [1280, 800], promo: [440, 280] };
+const IMAGES = { '1-search': [1280, 800], '2-most-used': [1280, 800], '3-value-lists': [1280, 800], '4-settings': [1280, 800], promo: [440, 280] };
 // The website's images: the popup, 600 px wide and as tall as its content, at 2× for sharp screens. No caption
 // and no frame: docs/style.css rounds the corners and adds the border and shadow.
 const SITE = { search: 'popup.html?q=gh+pr', 'most-used': 'popup.html' };
